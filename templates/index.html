@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visionneur d'emails - Keylogger Vibratech</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e1e2e 0%, #2d2d3a 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #fff;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #4CAF50;
+        }
+        .login-box {
+            background: #2d2d3a;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 400px;
+            margin: 50px auto;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        .login-box h2 {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .login-box input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            background: #1e1e2e;
+            border: 1px solid #4CAF50;
+            border-radius: 8px;
+            color: white;
+            font-size: 14px;
+        }
+        .login-box button {
+            width: 100%;
+            padding: 12px;
+            background: #4CAF50;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .login-box button:hover {
+            background: #45a049;
+        }
+        .error {
+            color: #ff6b6b;
+            text-align: center;
+            margin-top: 10px;
+        }
+        .emails-list {
+            background: #2d2d3a;
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        .email-item {
+            background: #1e1e2e;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: transform 0.2s, background 0.2s;
+        }
+        .email-item:hover {
+            background: #3a3a4a;
+            transform: translateX(5px);
+        }
+        .email-subject {
+            font-weight: bold;
+            font-size: 16px;
+            color: #4CAF50;
+        }
+        .email-from {
+            font-size: 12px;
+            color: #aaa;
+            margin-top: 5px;
+        }
+        .email-date {
+            font-size: 11px;
+            color: #888;
+            margin-top: 5px;
+        }
+        .email-preview {
+            font-size: 13px;
+            color: #ccc;
+            margin-top: 8px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .email-detail {
+            background: #1e1e2e;
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        .email-detail h3 {
+            color: #4CAF50;
+            margin-bottom: 15px;
+        }
+        .email-detail pre {
+            background: #2d2d3a;
+            padding: 15px;
+            border-radius: 10px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: #00ff00;
+        }
+        .back-btn {
+            background: #ff9800;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            margin-bottom: 15px;
+        }
+        .back-btn:hover {
+            background: #e68900;
+        }
+        .logout-btn {
+            background: #f44336;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            margin-left: 10px;
+        }
+        .header-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .refresh-btn {
+            background: #2196F3;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+        }
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: #aaa;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📧 Visionneur d'emails - Keylogger Vibratech</h1>
+        
+        <div id="loginPanel" class="login-box">
+            <h2>Connexion à la boîte email</h2>
+            <input type="email" id="emailInput" placeholder="Email (ex: stage2@devisse.fr)">
+            <input type="password" id="passwordInput" placeholder="Mot de passe">
+            <button onclick="login()">Se connecter</button>
+            <div id="loginError" class="error"></div>
+        </div>
+        
+        <div id="appPanel" style="display:none;">
+            <div class="header-bar">
+                <button class="back-btn" onclick="logout()">🚪 Déconnexion</button>
+                <button class="refresh-btn" onclick="loadEmails()">🔄 Rafraîchir</button>
+            </div>
+            <div id="emailsList" class="emails-list">
+                <div class="loading">Chargement des emails...</div>
+            </div>
+            <div id="emailDetail" style="display:none;" class="email-detail">
+                <button class="back-btn" onclick="closeDetail()">← Retour à la liste</button>
+                <div id="detailContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentEmail = "";
+        let currentPassword = "";
+        let currentEmails = [];
+
+        async function login() {
+            const email = document.getElementById('emailInput').value;
+            const password = document.getElementById('passwordInput').value;
+            
+            if (!email || !password) {
+                document.getElementById('loginError').innerText = 'Veuillez entrer email et mot de passe';
+                return;
+            }
+            
+            document.getElementById('loginError').innerText = 'Connexion en cours...';
+            
+            try {
+                const response = await fetch('/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: email, password: password })
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    currentEmail = email;
+                    currentPassword = password;
+                    currentEmails = data.emails;
+                    document.getElementById('loginPanel').style.display = 'none';
+                    document.getElementById('appPanel').style.display = 'block';
+                    displayEmails(currentEmails);
+                } else {
+                    document.getElementById('loginError').innerText = data.error;
+                }
+            } catch (error) {
+                document.getElementById('loginError').innerText = 'Erreur de connexion : ' + error;
+            }
+        }
+        
+        function displayEmails(emails) {
+            const container = document.getElementById('emailsList');
+            if (!emails || emails.length === 0) {
+                container.innerHTML = '<div class="loading">📭 Aucun email trouvé</div>';
+                return;
+            }
+            
+            let html = '';
+            for (const email of emails) {
+                html += `
+                    <div class="email-item" onclick="viewEmail(${email.id})">
+                        <div class="email-subject">📧 ${escapeHtml(email.subject)}</div>
+                        <div class="email-from">👤 ${escapeHtml(email.from)}</div>
+                        <div class="email-date">📅 ${escapeHtml(email.date)}</div>
+                        <div class="email-preview">${escapeHtml(email.body_preview)}</div>
+                    </div>
+                `;
+            }
+            container.innerHTML = html;
+        }
+        
+        async function viewEmail(emailId) {
+            document.getElementById('emailsList').style.display = 'none';
+            document.getElementById('emailDetail').style.display = 'block';
+            document.getElementById('detailContent').innerHTML = '<div class="loading">Chargement...</div>';
+            
+            try {
+                const response = await fetch('/view_email', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        email: currentEmail, 
+                        password: currentPassword, 
+                        email_id: emailId 
+                    })
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    document.getElementById('detailContent').innerHTML = `
+                        <h3>${escapeHtml(data.subject)}</h3>
+                        <p><strong>De :</strong> ${escapeHtml(data.from)}</p>
+                        <p><strong>Date :</strong> ${escapeHtml(data.date)}</p>
+                        <hr style="margin: 15px 0; border-color: #444;">
+                        <pre>${escapeHtml(data.body)}</pre>
+                    `;
+                } else {
+                    document.getElementById('detailContent').innerHTML = `<div class="error">Erreur : ${data.error}</div>`;
+                }
+            } catch (error) {
+                document.getElementById('detailContent').innerHTML = `<div class="error">Erreur : ${error}</div>`;
+            }
+        }
+        
+        function closeDetail() {
+            document.getElementById('emailsList').style.display = 'block';
+            document.getElementById('emailDetail').style.display = 'none';
+        }
+        
+        async function loadEmails() {
+            document.getElementById('emailsList').innerHTML = '<div class="loading">Chargement...</div>';
+            try {
+                const response = await fetch('/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: currentEmail, password: currentPassword })
+                });
+                const data = await response.json();
+                if (data.success) {
+                    currentEmails = data.emails;
+                    displayEmails(currentEmails);
+                } else {
+                    document.getElementById('emailsList').innerHTML = `<div class="error">${data.error}</div>`;
+                }
+            } catch (error) {
+                document.getElementById('emailsList').innerHTML = `<div class="error">Erreur : ${error}</div>`;
+            }
+        }
+        
+        function logout() {
+            currentEmail = "";
+            currentPassword = "";
+            currentEmails = [];
+            document.getElementById('loginPanel').style.display = 'block';
+            document.getElementById('appPanel').style.display = 'none';
+            document.getElementById('emailInput').value = '';
+            document.getElementById('passwordInput').value = '';
+            document.getElementById('loginError').innerText = '';
+        }
+        
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
